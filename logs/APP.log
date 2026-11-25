@@ -1,0 +1,5 @@
+2026-11-21 19:03:03.223 [info] [39424] VulkanContext.cpp:126 physical device is null
+2026-11-21 19:03:03.224 [info] [39424] VulkanContext.cpp:142 Selected physical device is: NVIDIA GeForce RTX 4060 Laptop GPU
+2026-11-21 19:03:03.224 [info] [39424] VulkanContext.cpp:145 Max PushConstantSize is: 256
+2026-11-21 19:03:04.112 [error] [39424] AssetLoader.cpp:275 failed to load glTF file ../../../assets/クテミテミ.glb: The glTF directory passed to load*GLTF is invalid
+2026-11-21 19:03:04.112 [error] [39424] SceneLoader.cpp:122 The glTF directory passed to load*GLTF is invalid
