@@ -17,6 +17,7 @@ class VulkanContext;
 
 class Vulkan3dContext {
 public:
+    using ModelHandle = uint32_t;
     explicit Vulkan3dContext(VulkanContext& base) : base_(&base) {}
 
     void Init();
@@ -25,8 +26,8 @@ public:
     void SetViewMatrix(const glm::mat4& matrix);
     void SetProjMatrix(const glm::mat4& matrix);
 
-    SpriteHandle AddModel(const Model& model);
-    uint32_t     LoadAsset(const std::string& path);
+    ModelHandle  AddModel(const Model& model);
+    ModelHandle LoadAsset(const std::string& path);
 
 private:
     void CreateDescriptorSetLayout();

@@ -150,7 +150,7 @@ VkModel Vulkan3dContext::LoadModel(const std::string& path) {
     return vkModel;
 }
 
-SpriteHandle Vulkan3dContext::AddModel(const Model& model) {
+Vulkan3dContext::ModelHandle Vulkan3dContext::AddModel(const Model& model) {
     VkModel                 vkModel;
     vk::raii::CommandBuffer commandBuffer = base_->BeginSingleTimeCommand();
     std::vector<vk::raii::Buffer>       stagingBuffers;
@@ -188,17 +188,17 @@ SpriteHandle Vulkan3dContext::AddModel(const Model& model) {
 
     base_->models_.emplace_back(std::move(vkModel));
 
-    return {static_cast<uint32_t>(base_->models_.size() - 1)};
+    return base_->models_.size() - 1; // потом нормальный генератор id будет
 }
 
-uint32_t Vulkan3dContext::LoadAsset(const std::string& path) {
+Vulkan3dContext::ModelHandle Vulkan3dContext::LoadAsset(
+    const std::string& path) {
     if (!std::filesystem::exists(path)) {
         LOG_ERROR("file not found: {}", path);
         throw std::runtime_error("file not found: " + path);
     }
 
-    std::ifstream file(path);
-    if (!file) {
+    if (std::ifstream file(path); !file) {
         LOG_ERROR("Failed to open file: {}", path);
         throw std::runtime_error("Failed to open file: " + path);
     }

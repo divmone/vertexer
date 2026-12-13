@@ -10,8 +10,8 @@ void Vulkan2dContext::RenderFrame(vk::raii::CommandBuffer& commandBuffer,
 
     commandBuffer.begin({});
 
-    base_->TransitionImageLayout(
-        base_->swapChainImages_[imageIndex],
+    baseContext_->TransitionImageLayout(
+        baseContext_->swapChainImages_[imageIndex],
         vk::ImageLayout::eUndefined,
         vk::ImageLayout::eColorAttachmentOptimal,
         {},
@@ -23,7 +23,7 @@ void Vulkan2dContext::RenderFrame(vk::raii::CommandBuffer& commandBuffer,
     vk::ClearValue clearValue = vk::ClearColorValue(0.0f, 0.0f, 0.9f, 1.0f);
 
     vk::RenderingAttachmentInfo colorAttachment{
-        .imageView = base_->swapChainImageViews_[imageIndex],
+        .imageView = baseContext_->swapChainImageViews_[imageIndex],
         .imageLayout = vk::ImageLayout::eColorAttachmentOptimal,
         .loadOp = vk::AttachmentLoadOp::eClear,
         .storeOp = vk::AttachmentStoreOp::eStore,
@@ -31,7 +31,7 @@ void Vulkan2dContext::RenderFrame(vk::raii::CommandBuffer& commandBuffer,
 
     vk::RenderingInfo renderingInfo{
         .renderArea = {.offset = {.x = 0, .y = 0},
-                       .extent = base_->swapChainExtent_},
+                       .extent = baseContext_->swapChainExtent_},
         .layerCount = 1,
         .colorAttachmentCount = 1,
         .pColorAttachments = &colorAttachment,
@@ -43,12 +43,12 @@ void Vulkan2dContext::RenderFrame(vk::raii::CommandBuffer& commandBuffer,
         0,
         vk::Viewport(0.0f,
                      0.0f,
-                     static_cast<float>(base_->swapChainExtent_.width),
-                     static_cast<float>(base_->swapChainExtent_.height),
+                     static_cast<float>(baseContext_->swapChainExtent_.width),
+                     static_cast<float>(baseContext_->swapChainExtent_.height),
                      0.0f,
                      1.0f));
     commandBuffer.setScissor(
-        0, vk::Rect2D(vk::Offset2D(0, 0), base_->swapChainExtent_));
+        0, vk::Rect2D(vk::Offset2D(0, 0), baseContext_->swapChainExtent_));
 
     commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics,
                                graphicsPipeline2d_);
@@ -64,8 +64,8 @@ void Vulkan2dContext::RenderFrame(vk::raii::CommandBuffer& commandBuffer,
     commandBuffer.endRendering();
 
     // swapchain image: color attachment → present
-    base_->TransitionImageLayout(
-        base_->swapChainImages_[imageIndex],
+    baseContext_->TransitionImageLayout(
+        baseContext_->swapChainImages_[imageIndex],
         vk::ImageLayout::eColorAttachmentOptimal,
         vk::ImageLayout::ePresentSrcKHR,
         vk::AccessFlagBits2::eColorAttachmentWrite,

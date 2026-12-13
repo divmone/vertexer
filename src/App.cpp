@@ -71,7 +71,13 @@ void App::Init() {
                                                   0.0f,
                                                   10.0f));
 
-    ui_.Init(window_, vulkan2dContext_);
+    vulkan3dContext_.SetProjMatrix(
+        glm::perspective(glm::radians(45.0f),
+                         static_cast<float>(window_.GetWidth()) /
+                             static_cast<float>(window_.GetHeight()),
+                         0.1f, 1000.0f));
+
+    ui_.Init(window_, vulkan2dContext_, vulkan3dContext_);
 }
 
 void App::Update(float deltaTime) const {

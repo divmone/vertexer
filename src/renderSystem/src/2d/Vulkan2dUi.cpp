@@ -3,16 +3,16 @@
 #include <renderSystem/2d/Vulkan2dContext.hpp>
 #include <renderSystem/VulkanContext.hpp>
 
-uint32_t Vulkan2dContext::AddUiGeometry(std::span<const Vertex2d> vertices,
+Vulkan2dContext::UiCompiledGeometryHandle Vulkan2dContext::AddUiGeometry(std::span<const Vertex2d> vertices,
                                         std::span<const uint32_t> indices) {
     auto geometry = std::make_unique<UiGeometryEntry>();
 
-    vk::raii::CommandBuffer commandBuffer = base_->BeginSingleTimeCommand();
+    vk::raii::CommandBuffer commandBuffer = baseContext_->BeginSingleTimeCommand();
     std::vector<vk::raii::Buffer>       stagingBuffers;
     std::vector<vk::raii::DeviceMemory> stagingMemories;
 
     auto [vertexBuffer, vertexBufferMemory] =
-        base_->CreateUniversalBuffer<Vertex2d>(
+        baseContext_->CreateUniversalBuffer<Vertex2d>(
             commandBuffer,
             stagingBuffers,
             stagingMemories,
@@ -22,7 +22,7 @@ uint32_t Vulkan2dContext::AddUiGeometry(std::span<const Vertex2d> vertices,
     geometry->vertexBufferMemory = std::move(vertexBufferMemory);
 
     auto [indexBuffer, indexBufferMemory] =
-        base_->CreateUniversalBuffer<uint32_t>(
+        baseContext_->CreateUniversalBuffer<uint32_t>(
             commandBuffer,
             stagingBuffers,
             stagingMemories,
@@ -32,7 +32,7 @@ uint32_t Vulkan2dContext::AddUiGeometry(std::span<const Vertex2d> vertices,
     geometry->indexBufferMemory = std::move(indexBufferMemory);
     geometry->indexCount = static_cast<uint32_t>(indices.size());
 
-    base_->EndSingleTimeCommand(std::move(commandBuffer));
+    baseContext_->EndSingleTimeCommand(std::move(commandBuffer));
 
     uiGeometries_.push_back(std::move(geometry));
 
@@ -50,19 +50,19 @@ void Vulkan2dContext::ReleaseUiGeometry(uint32_t geometryHandle) {
         return;
     }
 
-    base_->device_.waitIdle();
+    baseContext_->device_.waitIdle(); // как будто не гуд
     uiGeometries_[index].reset();
 }
 
 vk::raii::DescriptorSet Vulkan2dContext::CreateUiTextureDescriptorSet(
     const VkTexture& texture) const {
     vk::DescriptorSetAllocateInfo allocInfo{
-        .descriptorPool = base_->generalDescriptorPool_,
+        .descriptorPool = baseContext_->generalDescriptorPool_,
         .descriptorSetCount = 1,
         .pSetLayouts = &*descriptorSetLayout2d_};
 
     auto descriptorSet =
-        std::move(base_->device_.allocateDescriptorSets(allocInfo)[0]);
+        std::move(baseContext_->device_.allocateDescriptorSets(allocInfo)[0]);
 
     vk::DescriptorImageInfo imageInfo{
         .sampler = texture.textureSampler,
@@ -80,25 +80,30 @@ vk::raii::DescriptorSet Vulkan2dContext::CreateUiTextureDescriptorSet(
             .pImageInfo = &imageInfo
         }
     };
-    base_->device_.updateDescriptorSets(writes, {});
+    baseContext_->device_.updateDescriptorSets(writes, {});
 
     return descriptorSet;
 }
 
 Vulkan2dContext::UiTextureHandle Vulkan2dContext::AddUiTexture(const ImageData& image) {
+    /*
+     * пока что дескрипторы такие и прочих имагес выдаются индексом в массиве
+     * потом чета получше придумаем
+     * пока и так сойдёт
+     **/
     auto texture = std::make_unique<UiTextureEntry>();
 
-    vk::raii::CommandBuffer commandBuffer = base_->BeginSingleTimeCommand();
+    vk::raii::CommandBuffer commandBuffer = baseContext_->BeginSingleTimeCommand();
     std::vector<vk::raii::Buffer>       stagingBuffers;
     std::vector<vk::raii::DeviceMemory> stagingMemories;
 
-    texture->texture = base_->CreateVkTextureFromImageData(
+    texture->texture = baseContext_->CreateVkTextureFromImageData(
         commandBuffer, stagingBuffers, stagingMemories, image);
     texture->width = image.width;
     texture->height = image.height;
     texture->descriptorSet = CreateUiTextureDescriptorSet(texture->texture);
 
-    base_->EndSingleTimeCommand(std::move(commandBuffer));
+    baseContext_->EndSingleTimeCommand(std::move(commandBuffer));
 
     uiTextures_.push_back(std::move(texture));
 
@@ -115,7 +120,7 @@ void Vulkan2dContext::ReleaseUiTexture(UiTextureHandle textureHandle) {
         return;
     }
 
-    base_->device_.waitIdle();
+    baseContext_->device_.waitIdle();
     uiTextures_[index].reset();
 }
 
