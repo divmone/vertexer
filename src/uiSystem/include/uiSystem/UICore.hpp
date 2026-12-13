@@ -14,6 +14,9 @@
 #include <mutex>
 #include <string>
 
+#include "renderSystem/3d/Vulkan3dContext.hpp"
+#include "sceneSystem/Camera.hpp"
+#include "sceneSystem/Scene.hpp"
 #include "uiSystem/AppBaseUiLayout.hpp"
 
 union SDL_Event;
@@ -25,7 +28,9 @@ public:
     UI();
     ~UI() override;
 
-    bool Init(SDLWindow& window, Vulkan2dContext& vulkan2dContext);
+    bool Init(SDLWindow& window, Vulkan2dContext& vulkan2dContext,
+        /* временно? */ Vulkan3dContext& vulkan3dContext
+    );
     void Shutdown();
 
     bool ProcessEvent(SDL_Event& event) const;
@@ -81,6 +86,9 @@ private:
 
     SDLWindow*        window_{nullptr};
     Vulkan2dContext*  vulkan2dContext_{nullptr};
+    /* пока для теста моделей, потом посмотрим */
+    Vulkan3dContext*  vulkan3dContext_{nullptr};
+    /*                                         */
     Rml::Context*     context_{nullptr};
     AppBaseUiLayout   layout_;
     std::size_t       fallbackTexture_{0};
@@ -92,4 +100,8 @@ private:
     bool            scissorEnabled_{false};
     Rml::Rectanglei scissorRegion_{};
     bool            initialized_{false};
+#pragma region временное хранилище загружаемых тестовых моделей
+    std::vector<std::pair<Scene, Camera>> scenesAndCameras_;
+    void InitScene();
+#pragma endregion
 };

@@ -20,15 +20,19 @@
 #include <vector>
 #include <windowSystem/SDLWindow.hpp>
 
+#include "resourceSystem/SceneLoader.hpp"
+
 UI::UI() = default;
 
 UI::~UI() {
     Shutdown();
 }
 
-bool UI::Init(SDLWindow& window, Vulkan2dContext& vulkan2dContext) {
+bool UI::Init(SDLWindow& window, Vulkan2dContext& vulkan2dContext,
+    Vulkan3dContext& vulkan3dContext) {
     window_ = &window;
     vulkan2dContext_ = &vulkan2dContext;
+    vulkan3dContext_ = &vulkan3dContext;
 
     // RmlUi binds a texture descriptor even for untextured geometry. A 1x1
     // white texture keeps those draw calls valid when no other UI texture
@@ -80,7 +84,7 @@ bool UI::Init(SDLWindow& window, Vulkan2dContext& vulkan2dContext) {
             LOG_ERROR("RmlUi: #open-image button not found");
         }
     }
-
+    InitScene();
     initialized_ = true;
     return true;
 }
@@ -182,7 +186,7 @@ void UI::OnImageFileChosen(void*              userdata,
         return;  // The user cancelled the dialog.
     }
 
-    std::lock_guard<std::mutex> lock(ui->chosenImageMutex_);
+    std::scoped_lock lock(ui->chosenImageMutex_);
     ui->chosenImagePath_ = filelist[0];
 }
 
@@ -191,7 +195,7 @@ void UI::ApplyChosenImage() {
     // хорошо видеть что картинки пашут без спрайтов чисто на rml
     std::string path;
     {
-        std::lock_guard<std::mutex> lock(chosenImageMutex_);
+        std::scoped_lock lock(chosenImageMutex_);
         if (chosenImagePath_.empty()) {
             return;
         }
@@ -296,7 +300,7 @@ void UI::RenderGeometry(Rml::CompiledGeometryHandle geometry,
     }
 
     const auto textureHandle =
-        texture != 0 ? static_cast<std::size_t>(texture) : fallbackTexture_;
+        texture != 0 ? texture : fallbackTexture_;
 
     vulkan2dContext_->AddUiDrawCall(static_cast<uint32_t>(geometry),
                                     model,
@@ -352,7 +356,7 @@ Rml::TextureHandle UI::LoadTexture(Rml::Vector2i&     textureDimensions,
     textureDimensions = {static_cast<int>(image.width),
                          static_cast<int>(image.height)};
 
-    return static_cast<Rml::TextureHandle>(handle);
+    return handle;
 }
 
 Rml::TextureHandle UI::GenerateTexture(Rml::Span<const Rml::byte> source,
@@ -373,12 +377,12 @@ Rml::TextureHandle UI::GenerateTexture(Rml::Span<const Rml::byte> source,
     // AddUiTexture copies the pixels synchronously; RmlUi owns this memory.
     image.data = nullptr;
 
-    return static_cast<Rml::TextureHandle>(handle);
+    return handle;
 }
 
 void UI::ReleaseTexture(Rml::TextureHandle texture) {
     if (vulkan2dContext_ != nullptr && texture != 0) {
-        vulkan2dContext_->ReleaseUiTexture(static_cast<std::size_t>(texture));
+        vulkan2dContext_->ReleaseUiTexture(texture);
     }
 }
 
@@ -436,4 +440,21 @@ bool UI::LogMessage(Rml::Log::Type type, const Rml::String& message) {
     }
 
     return true;
+}
+
+void UI::InitScene() {
+    auto scenePath = FS::GetFullPath(FS::FileType::eScene, "scene");
+    auto meshData = SceneLoader::LoadSceneMeshData(scenePath);
+
+
+    for (const auto& model : meshData.models) {
+        vulkan3dContext_->AddModel(model);
+    }
+
+    scenesAndCameras_.emplace_back(
+        SceneLoader::LoadSceneFromJSON(scenePath),
+        Camera {glm::vec3(5, 5, 0), {0, 1, 0}, 180, -45});
+
+    vulkan3dContext_->FinishLoading();
+
 }

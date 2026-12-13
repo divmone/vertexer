@@ -24,6 +24,9 @@ public:
         UpdateMatrix();
     }
 
+    Camera (const Camera& other) = default;
+    Camera (Camera&& other) = default;
+
     const glm::mat4& GetLookAt() const;
     void             SetYaw(float yaw);
     void             SetPitch(float pitch);

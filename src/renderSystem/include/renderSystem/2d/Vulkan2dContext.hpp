@@ -27,9 +27,10 @@ class VulkanContext;
 // RmlUi draw calls share a single pipeline, layout and matrices.
 class Vulkan2dContext {
 public:
-    using UiTextureHandle = std::size_t;
+    using UiTextureHandle = uintptr_t;
+    using UiCompiledGeometryHandle = uintptr_t;
 
-    explicit Vulkan2dContext(VulkanContext& base) : base_(&base) {}
+    explicit Vulkan2dContext(VulkanContext& base) : baseContext_(&base) {}
 
     void Init();
 
@@ -44,7 +45,7 @@ public:
 
 #pragma region UiRendering
 
-    uint32_t AddUiGeometry(std::span<const Vertex2d> vertices,
+    UiCompiledGeometryHandle AddUiGeometry(std::span<const Vertex2d> vertices,
                            std::span<const uint32_t> indices);
     void     ReleaseUiGeometry(uint32_t geometryHandle);
 
@@ -95,7 +96,7 @@ private:
         uint32_t               indexCount{0};
     };
 
-    VulkanContext* base_{nullptr};
+    VulkanContext* baseContext_{nullptr};
 
     vk::raii::DescriptorSetLayout descriptorSetLayout2d_{nullptr};
     vk::raii::PipelineLayout      pipelineLayout2d_{nullptr};

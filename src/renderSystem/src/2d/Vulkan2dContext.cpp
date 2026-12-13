@@ -18,11 +18,11 @@ void Vulkan2dContext::SetProj2dMatrix(const glm::mat4& matrix) {
 }
 
 void Vulkan2dContext::CreateGraphicsPipeline2d() {
-    auto shaderModule = base_->CreateShaderModule(
-        base_->LoadShader(FS::GetFullPath(FS::FileType::eShader, "shader_2d")));
+    auto shaderModule = baseContext_->CreateShaderModule(
+        baseContext_->LoadShader(FS::GetFullPath(FS::FileType::eShader, "shader_2d")));
 
     pipelineLayout2d_ = PipelineBuilder::CreatePipelineLayout(
-        base_->device_,
+        baseContext_->device_,
         {{
             .stageFlags = vk::ShaderStageFlagBits::eAllGraphics,
             .offset = 0,
@@ -34,13 +34,13 @@ void Vulkan2dContext::CreateGraphicsPipeline2d() {
 
     graphicsPipeline2d_ =
         builder.Shaders(shaderModule)
-            .ColorFormat(base_->swapChainSurfaceFormat_.format)
+            .ColorFormat(baseContext_->swapChainSurfaceFormat_.format)
             .VertexType<VulkanVertex2d>()
             .DepthTestOff()
-            .DepthFormat(base_->depthFormat_)
+            .DepthFormat(baseContext_->depthFormat_)
             .BlendingOn()
             .Layout(pipelineLayout2d_)
-            .Build(base_->device_);
+            .Build(baseContext_->device_);
 }
 
 void Vulkan2dContext::CreateDescriptorSetLayout2d() {
@@ -51,17 +51,17 @@ void Vulkan2dContext::CreateDescriptorSetLayout2d() {
                   .descriptorType = vk::DescriptorType::eCombinedImageSampler,
                   .descriptorCount = 1,
                   .stageFlags = vk::ShaderStageFlagBits::eFragment})
-            .Build(base_->device_);
+            .Build(baseContext_->device_);
 }
 
 void Vulkan2dContext::CreateDescriptorSetForSprite(VkSprite& sprite) const {
     vk::DescriptorSetAllocateInfo allocInfo{
-        .descriptorPool = base_->generalDescriptorPool_,
+        .descriptorPool = baseContext_->generalDescriptorPool_,
         .descriptorSetCount = 1,
         .pSetLayouts = &*descriptorSetLayout2d_};
 
     sprite.descriptorSet =
-        std::move(base_->device_.allocateDescriptorSets(allocInfo)[0]);
+        std::move(baseContext_->device_.allocateDescriptorSets(allocInfo)[0]);
 
     const auto& texture = sprite.texture;
 
@@ -77,7 +77,7 @@ void Vulkan2dContext::CreateDescriptorSetForSprite(VkSprite& sprite) const {
         .descriptorCount = 1,
         .descriptorType = vk::DescriptorType::eCombinedImageSampler,
         .pImageInfo = &imageInfo}};
-    base_->device_.updateDescriptorSets(writes, {});
+    baseContext_->device_.updateDescriptorSets(writes, {});
 }
 
 void Vulkan2dContext::AddSpriteToPipeline(const Sprite& sprite) {
@@ -107,7 +107,7 @@ void Vulkan2dContext::RenderDrawCalls2d(
     }
 
     const vk::Rect2D fullScissor{.offset = {.x = 0, .y = 0},
-                                 .extent = base_->swapChainExtent_};
+                                 .extent = baseContext_->swapChainExtent_};
 
     for (const auto& drawCall : drawCalls2d_) {
         const auto descriptorSet = drawCall.descriptorSet_ != nullptr
@@ -148,13 +148,13 @@ void Vulkan2dContext::RenderDrawCalls2d(
 
 SpriteHandle Vulkan2dContext::AddSprite(const SpriteData& sprite) {
     VkSprite                vkSprite;
-    vk::raii::CommandBuffer commandBuffer = base_->BeginSingleTimeCommand();
+    vk::raii::CommandBuffer commandBuffer = baseContext_->BeginSingleTimeCommand();
 
     std::vector<vk::raii::Buffer>       stagingBuffers;
     std::vector<vk::raii::DeviceMemory> stagingMemories;
 
     auto [vertexBuffer, vertexBufferMemory] =
-        base_->CreateUniversalBuffer<Vertex2d>(
+        baseContext_->CreateUniversalBuffer<Vertex2d>(
             commandBuffer,
             stagingBuffers,
             stagingMemories,
@@ -165,7 +165,7 @@ SpriteHandle Vulkan2dContext::AddSprite(const SpriteData& sprite) {
     vkSprite.vertexBufferMemory = std::move(vertexBufferMemory);
 
     auto [indexBuffer, indexBufferMemory] =
-        base_->CreateUniversalBuffer<uint32_t>(
+        baseContext_->CreateUniversalBuffer<uint32_t>(
             commandBuffer,
             stagingBuffers,
             stagingMemories,
@@ -176,14 +176,14 @@ SpriteHandle Vulkan2dContext::AddSprite(const SpriteData& sprite) {
     vkSprite.indexBufferMemory = std::move(indexBufferMemory);
     vkSprite.indicesCount = sprite.indices.size();
 
-    VkTexture texture = base_->CreateVkTextureFromImageData(
+    VkTexture texture = baseContext_->CreateVkTextureFromImageData(
         commandBuffer, stagingBuffers, stagingMemories, sprite.image);
 
     vkSprite.texture = std::move(texture);
 
     CreateDescriptorSetForSprite(vkSprite);
 
-    base_->EndSingleTimeCommand(std::move(commandBuffer));
+    baseContext_->EndSingleTimeCommand(std::move(commandBuffer));
 
     sprites_[spriteHandle_] = std::move(vkSprite);
 

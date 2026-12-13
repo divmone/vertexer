@@ -108,13 +108,16 @@ private:
         std::vector<vk::raii::Buffer>&       stagingBuffersKeepAlive,
         std::vector<vk::raii::DeviceMemory>& stagingMemoriesKeepAlive,
         const std::span<const T>&            arr,
-        vk::BufferUsageFlagBits              flag) {
+        vk::BufferUsageFlagBits              flag)
+    {
         vk::DeviceSize bufferSize = arr.size() * sizeof(arr[0]);
-        auto [stagingBuffer, stagingDeviceMemory] =
-            CreateBuffer(bufferSize,
-                         vk::BufferUsageFlagBits::eTransferSrc,
-                         vk::MemoryPropertyFlagBits::eHostVisible |
-                             vk::MemoryPropertyFlagBits::eHostCoherent);
+
+        auto [stagingBuffer, stagingDeviceMemory] = CreateBuffer(
+            bufferSize,
+            vk::BufferUsageFlagBits::eTransferSrc,
+            vk::MemoryPropertyFlagBits::eHostVisible |
+            vk::MemoryPropertyFlagBits::eHostCoherent);
+
         void* data = stagingDeviceMemory.mapMemory(0, bufferSize);
         memcpy(data, arr.data(), bufferSize);
         stagingDeviceMemory.unmapMemory();
