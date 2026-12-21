@@ -39,9 +39,9 @@ VertexOutput vertMain(uniform PushConstant pc, VertexInput input)
 [shader("fragment")]
 float4 fragMain(uniform PushConstant pc, VertexOutput inVert) : SV_Target
 {
-    float4 color = pc.color;
-    if (pc.hasTexture){
-        color = texSampler.Sample(inVert.texCoord);
+    float4 color = pc.color * inVert.color;
+    if (pc.hasTexture) {
+        color *= texSampler.Sample(inVert.texCoord);
     }
     return color;
 }

@@ -14,8 +14,10 @@ App::App()
     : isRunning_(true),
       logger_("APP", true),
       window_("APP", 1000, 1000, true),
-      vulkanContext_(window_.GetNativeHandler(), window_.GetExtentProvider()) {
+      vulkanContext_(window_.GetNativeHandler(), window_.GetExtentProvider()),
+      uiSystem_(vulkanContext_, window_.GetHandle()) {
     window_.SetOnEvent([&](SDL_Event& e) {
+        uiSystem_.ProcessEvent(e);
         if (e.type == SDL_EVENT_MOUSE_MOTION) {
             // if (mouseMode) {
             //     camera_.rotate(-e.motion.xrel, -e.motion.yrel);
@@ -44,7 +46,9 @@ void App::Run() {
     auto lastTime = std::chrono::high_resolution_clock::now();
 
     while (isRunning_) {
-        isRunning_ = window_.ProcessEvent();
+        if (!window_.ProcessEvent() || !isRunning_) {
+            break;
+        }
 
         auto now = std::chrono::high_resolution_clock::now();
 
@@ -55,6 +59,8 @@ void App::Run() {
 
         DrawSprites();
         DrawScene();
+        uiSystem_.Update();
+        uiSystem_.Render();
 
         vulkanContext_.renderFrame(stats);
 
@@ -79,6 +85,9 @@ void App::Init() {
         static_cast<float>(window_.GetHeight()), 0.0f, 0.0f, 10.0f));
 
     InitScene();
+    uiSystem_.LoadFont(FS::GetFullPath(FS::FileType::eAsset, "fonts/LatoLatin-Regular.ttf"));
+    uiSystem_.LoadDocument(FS::GetFullPath(FS::FileType::eAsset, "ui/main.rml"));
+    uiSystem_.OnClick("exit", [this] { isRunning_ = false; });
 }
 
 void App::InitScene() {
@@ -94,10 +103,10 @@ void App::InitScene() {
     SpriteData spriteData;
     constexpr std::array<Vertex2d, 4> quadVertices = {{
         // Position        Color                     UV
-        {{-1.0f, -1.0f}, {1.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f}},  // Top-left
-        {{1.0f, -1.0f}, {1.0f, 0.0f, 0.0f, 1.0f}, {1.0f, 0.0f}},   // Top-right
-        {{1.0f, 1.0f}, {1.0f, 0.0f, 0.0f, 1.0f}, {1.0f, 1.0f}},  // Bottom-right
-        {{-1.0f, 1.0f}, {1.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 1.0f}},  // Bottom-left
+        {{-1.0f, -1.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, {0.0f, 0.0f}},  // Top-left
+        {{1.0f, -1.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, {1.0f, 0.0f}},   // Top-right
+        {{1.0f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, {1.0f, 1.0f}},  // Bottom-right
+        {{-1.0f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, {0.0f, 1.0f}},  // Bottom-left
     }};
 
     constexpr std::array<uint32_t, 6> quadIndices = {0, 1, 2, 2, 3, 0};

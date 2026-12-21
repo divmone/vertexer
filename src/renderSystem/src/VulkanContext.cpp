@@ -1371,7 +1371,7 @@ void VulkanContext::RenderDrawCalls2d(vk::raii::CommandBuffer& commandBuffer) {
         commandBuffer.pushConstants<PushConstantObject2d>(
             pipelineLayout2d_, vk::ShaderStageFlagBits::eAllGraphics, 0,
             PushConstantObject2d{drawCall.mat, view2d_, proj2d_, drawCall.color,
-                                 1});
+                                 drawCall.hasTexture ? 1u : 0u});
 
         commandBuffer.drawIndexed(drawCall.indexCount, 1, 0, 0, 0);
     }

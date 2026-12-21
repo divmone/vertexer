@@ -10,6 +10,7 @@
 #include <sceneSystem/Camera.hpp>
 #include <sceneSystem/Scene.hpp>
 #include <windowSystem/SDLWindow.hpp>
+#include <uiSystem/UISystem.hpp>
 
 class App {
 public:
@@ -22,6 +23,7 @@ private:
     Logger logger_;
     SDLWindow window_;
     VulkanContext vulkanContext_;
+    UISystem uiSystem_;
     Camera camera_{glm::vec3(5, 5, 0), {0, 1, 0}, 180, -45};
     Scene scene_;
     InputSystem inputSystem_;

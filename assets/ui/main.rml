@@ -1,0 +1,8 @@
+<rml>
+<head>
+    <link type="text/rcss" href="main.rcss"/>
+</head>
+<body>
+    <button id="exit">Exit</button>
+</body>
+</rml>

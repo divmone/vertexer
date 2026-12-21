@@ -7,10 +7,18 @@
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/RenderInterface.h>
 
-class UI : public Rml::RenderInterface {
+#include <memory>
+
+class VulkanContext;
+
+class UIRenderInterface : public Rml::RenderInterface {
 public:
-    UI();
-    ~UI() override;
+    UIRenderInterface(VulkanContext& renderer, float projectionHeight);
+    UIRenderInterface(const UIRenderInterface&) = delete;
+    UIRenderInterface& operator=(const UIRenderInterface&) = delete;
+    ~UIRenderInterface() override;
+
+    void SetProjectionHeight(float height) { projectionHeight_ = height; }
 
     Rml::CompiledGeometryHandle CompileGeometry(
         Rml::Span<const Rml::Vertex> vertices,
@@ -27,4 +35,11 @@ public:
     void ReleaseTexture(Rml::TextureHandle texture) override;
     void EnableScissorRegion(bool enable) override;
     void SetScissorRegion(Rml::Rectanglei region) override;
+private:
+    VulkanContext& renderer_;
+    struct Resources;
+    std::unique_ptr<Resources> resources_;
+    float projectionHeight_;
+    Rml::Rectanglei clip_{};
+    bool scissorEnabled_ = false;
 };
