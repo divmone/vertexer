@@ -14,7 +14,7 @@ glm::vec3 convertJsonToVec3(nlohmann::json& json) {
     glm::vec3 vec;
     vec.x = json["x"].get<float>();
     vec.y = json["y"].get<float>();
-    vec.z = json["y"].get<float>();
+    vec.z = json["z"].get<float>();
 
     return vec;
 }

@@ -341,14 +341,14 @@ void VulkanContext::createGraphicsPipeline() {
         {*descriptorSetLayout3d_, *blendingDescriptorSetLayout_});
 
     PipelineBuilder skyPipelineBuilder;
-    blendingPipeline = skyPipelineBuilder.shaders(shaderModule)
-                           .colorFormat(m_swapChainSurfaceFormat.format)
-                           .depthFormat(depthFormat)
-                           .vertexType<VulkanVertex3d>()
-                           .cullMode(vk::CullModeFlagBits::eBack)
-                           .frontFace(vk::FrontFace::eCounterClockwise)
-                           .Layout(m_pipelineLayout)
-                           .build(device_);
+    skyPipeline = skyPipelineBuilder.shaders(shaderModule)
+                      .colorFormat(m_swapChainSurfaceFormat.format)
+                      .depthFormat(depthFormat)
+                      .vertexType<VulkanVertex3d>()
+                      .cullMode(vk::CullModeFlagBits::eBack)
+                      .frontFace(vk::FrontFace::eCounterClockwise)
+                      .Layout(m_pipelineLayout)
+                      .build(device_);
 }
 
 void VulkanContext::CreateGraphicsPipeline2d() {
